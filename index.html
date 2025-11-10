@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Surat Al-Qur'an 🌿</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Scheherazade+New&display=swap" rel="stylesheet">
+</head>
+
+<body style="background: linear-gradient(to bottom right, #e8f5e9, #dcedc8); min-height: 100vh; font-family: 'Poppins', sans-serif;">
+
+  <div class="container py-5">
+    <h2 class="text-center mb-4 text-success font-weight-bold">📖 Daftar Surat Al-Qur'an</h2>
+    <p class="text-center text-muted mb-5">Temukan surat Al-Qur’an dan baca artinya dengan mudah 🌙</p>
+
+    <!-- Input pencarian -->
+    <div class="input-group mb-4 shadow-sm">
+      <input type="text" id="searchBox" class="form-control" placeholder="🔍 Cari surat... (misal: Al-Baqarah)">
+      <div class="input-group-append">
+        <span class="input-group-text bg-success text-white">Cari</span>
+      </div>
+    </div>
+
+    <div id="surat-list" class="row"></div>
+  </div>
+
+  <!-- Modal Detail Surat -->
+  <div class="modal fade" id="detailModal" tabindex="-1" role="dialog" aria-labelledby="detailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="detailModalLabel">Detail Surat</h5>
+          <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body bg-light">
+          <h4 id="namaSurat" class="text-success font-weight-bold"></h4>
+          <p id="artiSurat" class="font-italic text-muted mb-3"></p>
+          <div id="ayatList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tombol kembali ke atas -->
+  <button id="backToTop" title="Kembali ke atas">↑</button>
+
+  <script>
+    let daftarSurat = [];
+
+    // Ambil daftar surat dari API
+    $.ajax({
+      type: "GET",
+      url: 'https://equran.id/api/v2/surat',
+      success: function(response){
+        daftarSurat = response.data;
+        tampilkanSurat(daftarSurat);
+      }
+    });
+
+    // Fungsi untuk menampilkan daftar surat
+    function tampilkanSurat(data){
+      $('#surat-list').html('');
+      data.forEach(surat => {
+        $('#surat-list').append(`
+          <div class="col-md-4 col-sm-6 mb-4 surat-item">
+            <div class="card shadow-sm border-0 h-100 surat-card">
+              <div class="card-body text-center">
+                <h5 class="card-title text-success font-weight-bold mb-2">${surat.namaLatin}</h5>
+                <h3 class="text-arabic mb-2">${surat.nama}</h3>
+                <p class="text-muted mb-3">Surat ke-${surat.nomor} • ${surat.jumlahAyat} ayat</p>
+                <button class="btn btn-success btn-sm px-4 py-2 detail-btn" data-id="${surat.nomor}">Lihat Detail</button>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+
+      // Klik tombol detail
+      $('.detail-btn').on('click', function(){
+        let id = $(this).data('id');
+        $.ajax({
+          type: "GET",
+          url: `https://equran.id/api/v2/surat/${id}`,
+          success: function(detail){
+            let surat = detail.data;
+            $('#namaSurat').text(`${surat.namaLatin} (${surat.nama})`);
+            $('#artiSurat').text(`Arti: ${surat.arti}`);
+            $('#ayatList').html('');
+
+            surat.ayat.forEach(a => {
+              $('#ayatList').append(`
+                <div class="ayat-box mb-4 p-3 bg-white rounded shadow-sm">
+                  <h5 class="text-right font-arabic text-dark">${a.teksArab}</h5>
+                  <p class="mt-2"><strong>Terjemahan:</strong> ${a.teksIndonesia}</p>
+                </div>
+              `);
+            });
+
+            $('#detailModal').modal('show');
+          }
+        });
+      });
+    }
+
+    // Fitur pencarian
+    $('#searchBox').on('input', function(){
+      let keyword = $(this).val().toLowerCase();
+      let hasil = daftarSurat.filter(surat =>
+        surat.namaLatin.toLowerCase().includes(keyword) ||
+        surat.nama.toLowerCase().includes(keyword)
+      );
+      tampilkanSurat(hasil);
+    });
+
+    // Tombol kembali ke atas
+    const backToTop = $('#backToTop');
+
+    $(window).scroll(function(){
+      if ($(this).scrollTop() > 200) {
+        backToTop.fadeIn();
+      } else {
+        backToTop.fadeOut();
+      }
+    });
+
+    backToTop.click(function(){
+      $('html, body').animate({scrollTop: 0}, 600);
+      return false;
+    });
+  </script>
+
+  <style>
+    .text-arabic {
+      font-family: 'Scheherazade New', serif;
+      font-size: 1.6rem;
+      color: #388e3c;
+    }
+    .surat-card {
+      border-radius: 15px;
+      transition: all 0.3s ease;
+      background-color: #fff;
+    }
+    .surat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15);
+    }
+    .ayat-box {
+      border-left: 4px solid #4caf50;
+      transition: 0.2s;
+    }
+    .ayat-box:hover {
+      background-color: #f1f8e9;
+    }
+    #backToTop {
+      display: none;
+      position: fixed;
+      bottom: 25px;
+      right: 25px;
+      background-color: #43a047;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      padding: 14px 18px;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      transition: 0.3s;
+      z-index: 9999;
+    }
+    #backToTop:hover {
+      background-color: #2e7d32;
+      transform: scale(1.1);
+    }
+  </style>
+
+</body>
+</html>
